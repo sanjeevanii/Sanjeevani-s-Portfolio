@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ARCHIVED draft — Sanjeevani Shrivastava</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+<style>
+  /* ─────────────────────────────────────────────
+     CHLADNI — Sanjeevani Shrivastava
+     a portfolio with the geometry of a vibrating plate
+     ───────────────────────────────────────────── */
+
+  :root {
+    --rosin:     #1a0e05;
+    --rosin-2:   #221408;
+    --parchment: #f2e8d5;
+    --parch-d:   #b9ad97;
+    --gold:      #c9a227;
+    --cyan:      #00e5ff;
+
+    --face: "Cormorant Garamond", "EB Garamond", Garamond, serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--rosin); }
+  body {
+    color: var(--parchment);
+    font-family: var(--face);
+    overflow-x: hidden;
+    font-feature-settings: "liga", "calt", "onum";
+  }
+  ::selection { background: var(--gold); color: var(--rosin); }
+  a { color: inherit; text-decoration: none; }
+
+  /* TWO TYPE REGISTERS. NOTHING BETWEEN. */
+  .display {
+    font-family: var(--face);
+    font-style: italic;
+    font-weight: 300;
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+  }
+  .display.xl { font-size: clamp(78px, 10.4vw, 132px); }
+  .display.lg { font-size: clamp(60px, 7.2vw, 96px); }
+  .display.md { font-size: clamp(40px, 4.8vw, 64px); }
+
+  .lab {
+    font-family: var(--face);
+    font-weight: 500;
+    font-size: 9px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    line-height: 1.85;
+  }
+  .lab.thick { font-weight: 600; }
+  .lab.gold  { color: var(--gold); }
+  .lab.cyan  { color: var(--cyan); }
+  .lab.dim   { color: var(--parch-d); }
+
+  /* ───────── fixed Chladni stage ───────── */
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+  }
+  .stage svg {
+    width: min(102vh, 102vw);
+    aspect-ratio: 1 / 1;
+    /* rotation driven by scroll, 0..90deg */
+    transform: rotate(var(--rot, 0deg));
+    transform-origin: 50% 50%;
+    transition: transform 0.08s linear;
+  }
+  /* the figure dims as you scroll past the hero */
+  .stage svg .chladni  { stroke: var(--gold); fill: none; }
+  .stage svg .ring     { stroke: var(--gold); fill: none; }
+  .stage svg .frame    { stroke: var(--gold); fill: none; opacity: 0.9; }
+  .stage svg .nodepoint{ fill: var(--gold); }
+  .stage svg .net      { stroke: var(--cyan); fill: none; }
+  .stage svg .net-node { fill: var(--cyan); }
+
+  .stage svg .chladni { opacity: var(--ch-opacity, 1); transition: opacity 1.6s ease; }
+  .stage svg .net     { opacity: 0; transition: opacity 1.6s ease; }
+  .stage svg .net-node{ opacity: 0; transition: opacity 1.6s ease; }
+  body.dissolve .stage svg .chladni  { opacity: 0.06; }
+  body.dissolve .stage svg .net      { opacity: 1; }
+  body.dissolve .stage svg .net-node { opacity: 1; }
+
+  /* nodepoints (cert dots) only become "active" when the certs section is in view */
+  .stage svg .nodepoint { opacity: 0; transition: opacity 1.2s ease; }
+  body.certs-active .stage svg .nodepoint { opacity: 1; }
+
+  /* ───────── the page itself ───────── */
+  .doc { position: relative; z-index: 2; }
+
+  section {
+    position: relative;
+    padding: clamp(120px, 14vh, 200px) clamp(28px, 5vw, 84px);
+  }
+
+  .frame-w { max-width: 1320px; margin: 0 auto; position: relative; }
+
+  /* ───────── hero ───────── */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    position: relative;
+  }
+  .hero-grid {
+    width: 100%;
+    max-width: 1320px;
+    padding: 0 clamp(28px, 5vw, 84px);
+    position: relative;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .hero-grid > * { pointer-events: auto; }
+  .hero-name { mix-blend-mode: screen; }
+
+  /* 3D scene canvas — fills hero behind name */
+  .three-host { position: relative; }
+  .three-host canvas { display: block; width: 100%; height: 100%; }
+
+  .violin-host {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: auto;
+  }
+  .violin-cue {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    color: var(--gold);
+    pointer-events: none;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .violin-cue .dot {
+    display: inline-block;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold);
+    animation: pulse 1.6s infinite ease-in-out;
+  }
+  .violin-keys {
+    position: absolute;
+    bottom: 76px; left: 50%; transform: translateX(-50%);
+    z-index: 5;
+    display: flex; gap: 8px;
+    pointer-events: auto;
+  }
+  .violin-keys button {
+    appearance: none; border: 1px solid rgba(201,162,39,0.45);
+    background: rgba(26,14,5,0.6);
+    color: var(--parchment);
+    font-family: var(--face); font-style: italic; font-weight: 300;
+    font-size: 18px; line-height: 1;
+    padding: 10px 14px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background 0.18s, color 0.18s, transform 0.08s;
+  }
+  .violin-keys button small {
+    display: block;
+    font-family: monospace; font-style: normal;
+    font-size: 8px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); margin-top: 4px;
+  }
+  .violin-keys button:hover { background: rgba(201,162,39,0.16); color: var(--gold); }
+  .violin-keys button:active { transform: translateY(1px); }
+  .violin-keys .melody {
+    border-color: rgba(0,229,255,0.5);
+  }
+  .violin-keys .melody small { color: var(--cyan); }
+  .violin-keys .melody:hover { background: rgba(0,229,255,0.10); color: var(--cyan); }
+  @keyframes pulse {
+    0%,100% { opacity: 0.3; transform: scale(0.9); }
+    50%     { opacity: 1;   transform: scale(1.2); }
+  }
+
+  /* §III — bloch card */
+  .qc.bloch { padding: 0; min-height: 320px; overflow: hidden; }
+  .qc.bloch .stage { position: absolute; inset: 0; }
+  .qc.bloch .stage canvas { width: 100%; height: 100%; display: block; }
+  .qc.bloch .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 28px;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(26,14,5,0.55), transparent 30%, transparent 60%, rgba(26,14,5,0.85));
+  }
+  .qc.bloch .overlay h4 { margin: 0; max-width: 18ch; }
+  .qc.bloch .overlay p { color: var(--parch-d); margin-top: 12px; }
+  .qc.bloch .gates { display: flex; gap: 8px; pointer-events: auto; }
+  .qc.bloch .gates button {
+    background: rgba(26,14,5,0.7);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font: inherit; font-style: italic; font-size: 16px;
+    padding: 6px 12px; cursor: pointer;
+    transition: background .2s, color .2s;
+  }
+  .qc.bloch .gates button:hover { background: var(--gold); color: var(--rosin); }
+
+  /* §V.5 — the plate, alive */
+  .plate-section {
+    padding-top: clamp(120px, 16vh, 200px);
+    padding-bottom: clamp(120px, 16vh, 200px);
+  }
+  .plate-stage {
+    position: relative;
+    width: 100%;
+    height: clamp(420px, 62vh, 720px);
+    border-top: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+    margin-top: 56px;
+    overflow: hidden;
+  }
+  .plate-stage canvas { width: 100%; height: 100%; display: block; }
+  .plate-stage .corners {
+    position: absolute; inset: 18px;
+    pointer-events: none;
+    color: var(--parch-d);
+  }
+  .plate-stage .corners .tl { position: absolute; top: 0; left: 0; }
+  .plate-stage .corners .tr { position: absolute; top: 0; right: 0; text-align: right; }
+  .plate-stage .corners .bl { position: absolute; bottom: 0; left: 0; }
+  .plate-stage .corners .br { position: absolute; bottom: 0; right: 0; text-align: right; }
+  .plate-meta {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+  }
+  .plate-meta .cell .k { color: var(--gold); display: block; margin-bottom: 6px; }
+  .plate-meta .cell .v { color: var(--parchment); font-style: italic; font-size: 22px; font-weight: 300; }
+  .plate-meta .cell .d { color: var(--parch-d); display: block; margin-top: 6px; }
+
+  /* footer fork — now 3D */
+  .fork-host { width: 80px; height: 130px; position: relative; cursor: pointer; }
+  .fork-host canvas { width: 100%; height: 100%; display: block; }
+  .hero-corners {
+    position: fixed;
+    inset: 24px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .hero-corners .c {
+    position: absolute;
+    color: var(--parch-d);
+  }
+  .hero-corners .tl { top: 0; left: 0; }
+  .hero-corners .tr { top: 0; right: 0; text-align: right; }
+  .hero-corners .bl { bottom: 0; left: 0; }
+  .hero-corners .br { bottom: 0; right: 0; text-align: right; }
+  .hero-corners .lab { line-height: 1.7; }
+  .hero-corners .lab b { color: var(--gold); font-weight: 600; }
+
+  .hero-name {
+    color: var(--parchment);
+    text-align: center;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .hero-name .row { display: block; }
+  .hero-name .row.small {
+    font-size: 0.32em;
+    letter-spacing: 0;
+    color: var(--gold);
+    margin-top: 0.18em;
+  }
+  .hero-cap {
+    margin-top: 64px;
+    text-align: center;
+  }
+  .hero-cap .lab { display: inline-block; }
+  .hero-cap .rule {
+    display: block; width: 1px; height: 56px; margin: 28px auto 0;
+    background: var(--gold);
+  }
+
+  /* ───────── section heading ───────── */
+  .sechead {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 64px;
+    align-items: end;
+    margin-bottom: 96px;
+  }
+  .sechead .id {
+    border-top: 1px solid var(--gold);
+    padding-top: 14px;
+    color: var(--parch-d);
+  }
+  .sechead .id b { color: var(--gold); font-weight: 600; display: block; margin-bottom: 6px; }
+  .sechead h2 { color: var(--parchment); margin: 0; }
+  .sechead h2 em { color: var(--gold); font-style: italic; font-weight: 400; }
+
+  /* ───────── manuscript / about ───────── */
+  .mscript {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 80px;
+  }
+  .mscript .essay { display: flex; flex-direction: column; gap: 28px; max-width: 540px; }
+  .mscript .essay p { color: var(--parchment); }
+  .mscript .essay p .ital { font-style: italic; }
+  .mscript .essay p .gold { color: var(--gold); }
+  .mscript .essay p .cyan { color: var(--cyan); }
+
+  .specimen {
+    border-top: 1px solid var(--gold);
+    padding-top: 22px;
+  }
+  .specimen .row {
+    display: grid; grid-template-columns: 80px 1fr; gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(201, 162, 39, 0.28);
+  }
+  .specimen .row:last-child { border-bottom: 0; }
+  .specimen .row .v { color: var(--parchment); }
+  .specimen .row .v small { display: block; color: var(--parch-d); margin-top: 5px; }
+
+  /* ───────── works (AI/ML) ───────── */
+  .works {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: rgba(201, 162, 39, 0.32);
+    border: 1px solid rgba(201, 162, 39, 0.32);
+  }
+  .work {
+    background: var(--rosin);
+    padding: 36px 32px 32px;
+    min-height: 320px;
+    display: flex; flex-direction: column; gap: 22px;
+    position: relative;
+  }
+  .work .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .work .top .num { color: var(--gold); }
+  .work .top .y   { color: var(--parch-d); }
+  .work h3 { color: var(--parchment); margin: 0; max-width: 22ch; }
+  .work .body { color: var(--parch-d); flex: 1; max-width: 60ch; }
+  .work .body strong { color: var(--parchment); font-weight: 600; }
+  .work .stack { display: flex; flex-wrap: wrap; gap: 6px; }
+  .work .stack .t {
+    padding: 3px 8px;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+  }
+  .work .foot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 14px;
+    border-top: 1px solid rgba(201, 162, 39, 0.22);
+  }
+  .work .foot .read { color: var(--gold); display: inline-flex; align-items: center; gap: 8px; }
+  .work .foot .read .arr { width: 20px; height: 1px; background: var(--gold); position: relative; }
+  .work .foot .read .arr::after {
+    content: ""; position: absolute; right: 0; top: -3px;
+    width: 6px; height: 6px;
+    border-right: 1px solid var(--gold); border-bottom: 1px solid var(--gold);
+    transform: rotate(-45deg);
+  }
+
+  /* ───────── quantum ───────── */
+  .quantum {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: rgba(201, 162, 39, 0.32);
+    border: 1px solid rgba(201, 162, 39, 0.32);
+  }
+  .qc {
+    background: var(--rosin);
+    padding: 32px 28px 28px;
+    min-height: 280px;
+    display: flex; flex-direction: column; gap: 18px;
+    position: relative;
+  }
+  .qc .glyph {
+    color: var(--gold);
+    font-style: italic;
+    font-weight: 300;
+    font-size: 80px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .qc h4 { color: var(--parchment); margin: 0; max-width: 18ch; }
+  .qc p  { color: var(--parch-d); flex: 1; }
+
+  /* ───────── certifications (nodes on figure) ───────── */
+  .certs-section {
+    min-height: 130vh; /* give room for the figure to read */
+  }
+  .certs-stage {
+    position: relative;
+    margin-top: 48px;
+    padding: 64px 0;
+  }
+  .cert-readout {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    margin-top: 96px;
+    padding-top: 24px;
+    border-top: 1px solid var(--gold);
+  }
+  .cert-readout .col .h { color: var(--gold); margin-bottom: 6px; display: block; }
+  .cert-readout .col .nm { color: var(--parchment); display: block; margin-bottom: 6px; }
+  .cert-readout .col p   { color: var(--parch-d); }
+
+  /* the cert list itself, presented as lab specimens */
+  .cert-list {
+    margin-top: 56px;
+    border-top: 1px solid var(--gold);
+  }
+  .cert-row {
+    display: grid;
+    grid-template-columns: 60px 60px 1fr 1fr 80px;
+    gap: 24px;
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(201, 162, 39, 0.22);
+    align-items: baseline;
+  }
+  .cert-row .freq  { color: var(--gold); }
+  .cert-row .mode  { color: var(--parch-d); }
+  .cert-row .title { color: var(--parchment); }
+  .cert-row .iss   { color: var(--parch-d); }
+  .cert-row .ver   { color: var(--gold); justify-self: end; }
+
+  /* ───────── music ───────── */
+  .music-frame {
+    border: 1px solid var(--gold);
+    padding: 40px 32px 32px;
+    background: linear-gradient(180deg, rgba(242,232,213,0.012), transparent 30%);
+  }
+  .music-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 32px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--gold);
+    margin-bottom: 32px;
+    align-items: end;
+  }
+  .music-head .work { background: transparent; padding: 0; min-height: 0; }
+  .music-head .tempo { font-style: italic; color: var(--parchment); }
+  .music-head .tempo .t { display: block; margin-bottom: 4px; }
+  .music-head .tempo b { color: var(--gold); font-weight: 600; }
+
+  .staff-svg {
+    width: 100%;
+    height: 220px;
+    display: block;
+    margin-bottom: 12px;
+  }
+  .staff-svg .stafline { stroke: var(--gold); }
+  .staff-svg .barline  { stroke: var(--gold); }
+  .staff-svg .clef     { fill: var(--gold); }
+  .staff-svg .note     { fill: var(--parchment); }
+  .staff-svg .stem     { stroke: var(--parchment); }
+  .staff-svg .ledger   { stroke: var(--gold); opacity: 0.55; }
+  .staff-svg text      {
+    font-family: var(--face);
+    font-style: italic;
+    fill: var(--parchment);
+  }
+  .staff-svg .dyn      {
+    font-family: var(--face);
+    font-style: italic;
+    font-weight: 700;
+    fill: var(--parchment);
+  }
+
+  .results {
+    margin-top: 32px;
+    border-top: 1px solid var(--gold);
+  }
+  .result {
+    display: grid;
+    grid-template-columns: 70px 90px 1fr 1fr 100px;
+    gap: 24px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(201, 162, 39, 0.22);
+    align-items: baseline;
+  }
+  .result .run { color: var(--gold); }
+  .result .yr  { color: var(--parch-d); }
+  .result .what{ color: var(--parchment); }
+  .result .obs { color: var(--parch-d); }
+  .result .res { color: var(--gold); justify-self: end; }
+
+  /* ───────── coda / contact + footer ───────── */
+  .coda {
+    text-align: center;
+    padding-top: clamp(140px, 20vh, 240px);
+    padding-bottom: clamp(80px, 10vh, 160px);
+  }
+  .coda h2 { color: var(--parchment); margin: 0 0 64px; }
+  .coda h2 em { color: var(--gold); font-style: italic; }
+  .coda .channels {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    border-top: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+    padding: 32px 0;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+  .coda .channels a { display: flex; flex-direction: column; gap: 6px; transition: color .25s; }
+  .coda .channels a:hover { color: var(--gold); }
+  .coda .channels .h { color: var(--gold); }
+  .coda .channels .v { color: var(--parchment); font-style: italic; font-size: 22px; font-weight: 300; }
+
+  /* footer: coordinates + tuning fork */
+  footer {
+    padding: 96px clamp(28px, 5vw, 84px) 56px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 32px;
+    align-items: end;
+    position: relative;
+    z-index: 2;
+  }
+  footer .coords  { color: var(--gold); }
+  footer .coords b{ color: var(--parchment); font-weight: 500; display: block; margin-top: 6px; font-style: italic; }
+  footer .colophon{ text-align: right; color: var(--parch-d); }
+  footer .colophon b { color: var(--parchment); font-weight: 600; }
+  footer .fork-host {
+    width: 80px; height: 130px; display: block; margin: 0 auto;
+  }
+
+  /* edge crops (parchment-margin look) */
+  .doc { padding-bottom: 0; }
+
+  /* ───────── responsive ───────── */
+  @media (max-width: 900px) {
+    .sechead { grid-template-columns: 1fr; gap: 16px; }
+    .mscript, .works, .quantum, .cert-readout, .coda .channels {
+      grid-template-columns: 1fr;
+    }
+    .hero-corners .bl, .hero-corners .br { display: none; }
+    .cert-row { grid-template-columns: 50px 1fr 60px; }
+    .cert-row .mode, .cert-row .iss { display: none; }
+    .result { grid-template-columns: 60px 1fr 80px; }
+    .result .yr, .result .obs { display: none; }
+  }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+  import { createViolin, createPlate, createBloch, createFork } from "./chladni-three.js";
+  window.addEventListener("DOMContentLoaded", () => {
+    const v = document.getElementById("violin");        if (v) {
+      createViolin(v);
+      document.querySelectorAll(".violin-keys [data-pluck]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = +btn.dataset.pluck;
+          if (typeof v.__pluck === "function") v.__pluck(i);
+        });
+      });
+      const mbs = document.querySelectorAll(".violin-keys [data-melody]");
+      mbs.forEach(mb => {
+        mb.addEventListener("click", () => {
+          if (typeof v.__playMelody === "function") v.__playMelody(parseInt(mb.dataset.melody));
+        });
+      });
+    }
+    const p = document.getElementById("plate-stage");   if (p) createPlate(p);
+    const b = document.getElementById("bloch");
+    if (b) {
+      const stage = b.querySelector(".stage");
+      createBloch(stage);
+      b.querySelectorAll(".gates button").forEach(btn => {
+        btn.addEventListener("click", () => stage.__applyGate && stage.__applyGate(btn.dataset.g));
+      });
+    }
+    const f = document.getElementById("fork");           if (f) createFork(f);
+    // expose violin host so the Tweaks panel (loaded later) can call __setStringStyle
+    window.__violinHost = v;
+  });
+</script>
+</head>
+<body>
+  <div style="position:relative;z-index:10000;background:#3a1008;color:#f2e8d5;font-family:Georgia,serif;padding:10px 16px;text-align:center;font-size:14px;letter-spacing:0.02em;">
+    Archived draft. This file is not the live portfolio. Facts below have been aligned with the current résumé; the React app in <code>src/</code> is the site.
+  </div>
+
+  <!-- corners (visible always over the figure) -->
+  <div class="hero-corners">
+    <div class="c tl">
+      <span class="lab"><b>op. ii</b></span><br />
+      <span class="lab dim">Sanjeevani Shrivastava</span><br />
+      <span class="lab dim">Portfolio · MMXXVI</span>
+    </div>
+    <div class="c tr">
+      <span class="lab"><b>plate · 5,4</b></span><br />
+      <span class="lab dim">n=5  m=4  ·  square mode</span><br />
+      <span class="lab dim">f₀ ≈ 440 hz · open A</span>
+    </div>
+    <div class="c bl">
+      <span class="lab dim">25.4358° N</span><br />
+      <span class="lab dim">81.8463° E</span><br />
+      <span class="lab gold thick">Prayagraj</span>
+    </div>
+    <div class="c br">
+      <span class="lab dim">scroll · θ → ¼ turn</span><br />
+      <span class="lab gold thick">no decoration · only acoustics</span>
+    </div>
+  </div>
+
+  <!-- the fixed Chladni stage -->
+  <div class="stage" aria-hidden="true">
+    <svg id="figure" viewBox="-1.05 -1.05 2.10 2.10">
+      <!-- outer ring -->
+      <circle class="frame" cx="0" cy="0" r="1.0" stroke-width="0.003" />
+      <circle class="ring"  cx="0" cy="0" r="0.985" stroke-width="0.0015" stroke-dasharray="0.012 0.012" opacity="0.5" />
+      <circle class="ring"  cx="0" cy="0" r="0.32" stroke-width="0.001" opacity="0.35" />
+      <!-- chladni and net are filled by JS -->
+      <g id="chladni" class="chladni" stroke-width="0.0026" stroke-linecap="round"></g>
+      <g id="net" class="net" stroke-width="0.0018"></g>
+      <g id="netnodes" class="net-node"></g>
+      <g id="nodepoints"></g>
+    </svg>
+  </div>
+
+  <main class="doc">
+
+    <!-- ───────── HERO ───────── -->
+    <section class="hero">
+      <div class="violin-host three-host" id="violin" aria-label="Interactive 3D violin — drag to orbit, click strings to pluck"></div>
+      <div class="hero-grid">
+        <h1 class="hero-name display xl">
+          <span class="row">Sanjeevani</span>
+          <span class="row" style="margin-top: 0.04em;">Shrivastava</span>
+          <span class="row small lab">a study of resonance</span>
+        </h1>
+        <div class="hero-cap">
+          <span class="lab">Aspiring CS Student · ML · Full-Stack · Computer Vision</span>
+          <span class="rule"></span>
+        </div>
+      </div>
+      <div class="violin-keys" aria-label="play the violin">
+        <button type="button" data-pluck="0">G<small>1 · 196</small></button>
+        <button type="button" data-pluck="1">D<small>2 · 294</small></button>
+        <button type="button" data-pluck="2">A<small>3 · 440</small></button>
+        <button type="button" data-pluck="3">E<small>4 · 659</small></button>
+        <button type="button" class="melody" data-melody="1">▶<small>twinkle</small></button>
+        <button type="button" class="melody" data-melody="2">▶<small>bach</small></button>
+      </div>
+      <div class="violin-cue lab"><span class="dot"></span>drag to orbit · click a string · or press 1 2 3 4</div>
+    </section>
+
+    <!-- ───────── §01 Manuscript / About ───────── -->
+    <section id="manuscript">
+      <div class="frame-w">
+        <div class="sechead">
+          <div class="id lab"><b>§ I &nbsp;·&nbsp; manuscript</b><span>self-portrait, in two registers</span></div>
+          <h2 class="display lg">A reader of <em>plates</em>, a player of <em>strings</em>.</h2>
+        </div>
+
+        <div class="mscript">
+          <div class="essay">
+            <p class="lab">
+              Bow a violin plate, scatter sand, and the grains
+              walk, almost reluctantly, into the places where the plate
+              is not moving. Those places have a shape. That shape is
+              <span class="ital gold">geometry</span> made by a sound.
+            </p>
+            <p class="lab">
+              I work where information meets resonance — training
+              models to listen for structure under language, and
+              circuits to listen for structure under matter. The same
+              instinct, rotated.
+            </p>
+            <p class="lab">
+              Day: <span class="cyan">representation learning</span>,
+              probing, audio. Night: <span class="cyan">variational
+              quantum circuits</span>, long-tone studies, late
+              quartets. The work is one body of work.
+            </p>
+          </div>
+
+          <div class="specimen">
+            <div class="row">
+              <span class="lab dim">specimen</span>
+              <span class="lab v">B.Tech CSE (Data Science) · VIT Vellore<small>expected 2028 · Prayagraj</small></span>
+            </div>
+            <div class="row">
+              <span class="lab dim">reads</span>
+              <span class="lab v">Sontag · Bishop · Penrose<small>(now: strogatz, "sync")</small></span>
+            </div>
+            <div class="row">
+              <span class="lab dim">writes</span>
+              <span class="lab v">Python · C++ · Java · SQL<small>TensorFlow · Keras · PyTorch</small></span>
+            </div>
+            <div class="row">
+              <span class="lab dim">plays</span>
+              <span class="lab v">violin · national level<small>classical and contemporary</small></span>
+            </div>
+            <div class="row">
+              <span class="lab dim">tunes to</span>
+              <span class="lab v">A4 = 440.0 hz<small>(±0.6 cents · check at 18°c)</small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── §02 Works (AI/ML) — dissolve happens here ───────── -->
+    <section id="works">
+      <div class="frame-w">
+        <div class="sechead">
+          <div class="id lab"><b>§ II &nbsp;·&nbsp; works</b><span>same nodes · different edges</span></div>
+          <h2 class="display lg">Selected works in <em>machine learning</em> and systems.</h2>
+        </div>
+
+        <p class="lab dim" style="max-width: 640px; margin-bottom: 56px;">
+          As you read this, the figure behind these pages dissolves
+          briefly into a graph: same nodes, different edges. It is the
+          one trick this document permits itself.
+        </p>
+
+        <div class="works">
+
+          <article class="work">
+            <div class="top"><span class="lab num">project · 1</span><span class="lab y">Fintellect</span></div>
+            <h3 class="display md">Financial Forecasting and Causality Engine.</h3>
+            <p class="lab body">
+              A DeepAR model predicts next-quarter average stock prices
+              for 250+ companies, at <strong>64% directional accuracy</strong>.
+              SHAP and an LLM explainability pipeline tie financial and
+              sentiment data to causal insights.
+            </p>
+            <div class="stack">
+              <span class="lab t">Python</span>
+              <span class="lab t">PyTorch</span>
+              <span class="lab t">NumPy</span>
+              <span class="lab t">DeepAR</span>
+            </div>
+          </article>
+
+          <article class="work">
+            <div class="top"><span class="lab num">project · 2</span><span class="lab y">PrivacyBERT</span></div>
+            <h3 class="display md">PII detection using multilingual BERT.</h3>
+            <p class="lab body">
+              Fine-tuned bert-base-multilingual-cased on AI4Privacy
+              (200k+ samples) to detect emails, phone numbers, and
+              credit card numbers with BIO tagging, then mask them.
+            </p>
+            <div class="stack">
+              <span class="lab t">PyTorch</span>
+              <span class="lab t">HuggingFace</span>
+              <span class="lab t">Datasets</span>
+            </div>
+            <div class="foot">
+              <a class="lab read" href="https://github.com/sanjeevanii/PrivacyBERT" target="_blank" rel="noreferrer">GitHub <span class="arr"></span></a>
+            </div>
+          </article>
+
+          <article class="work">
+            <div class="top"><span class="lab num">project · 3</span><span class="lab y">Visual AI</span></div>
+            <h3 class="display md">Visual AI &amp; e-commerce search.</h3>
+            <p class="lab body">
+              A browser extension uses YOLO and CLIP embeddings with
+              L2 KNN search to find similar Amazon products from a
+              screenshot, and OpenCV to do the same from video frames.
+            </p>
+            <div class="stack">
+              <span class="lab t">YOLO</span>
+              <span class="lab t">CLIP</span>
+              <span class="lab t">OpenCV</span>
+              <span class="lab t">Flask</span>
+              <span class="lab t">Streamlit</span>
+            </div>
+            <div class="foot">
+              <a class="lab read" href="https://github.com/sanjeevanii/amazon-hackon" target="_blank" rel="noreferrer">GitHub <span class="arr"></span></a>
+            </div>
+          </article>
+
+          <article class="work">
+            <div class="top"><span class="lab num">project · 4</span><span class="lab y">Virtual Violin</span></div>
+            <h3 class="display md">A webcam violin.</h3>
+            <p class="lab body">
+              OpenCV and MediaPipe track finger position and bowing
+              motion, then map those gestures to violin sounds.
+            </p>
+            <div class="stack">
+              <span class="lab t">OpenCV</span>
+              <span class="lab t">MediaPipe</span>
+              <span class="lab t">Python</span>
+            </div>
+            <div class="foot">
+              <a class="lab read" href="https://github.com/sanjeevanii/virtual-violin-opencv-" target="_blank" rel="noreferrer">GitHub <span class="arr"></span></a>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── §03 Quantum ───────── -->
+    <section id="quantum">
+      <div class="frame-w">
+        <div class="sechead">
+          <div class="id lab"><b>§ III &nbsp;·&nbsp; hilbert space</b><span>tiny instruments · in superposition</span></div>
+          <h2 class="display lg">Building <em>tiny instruments</em>.</h2>
+        </div>
+
+        <div class="quantum">
+          <div class="qc bloch" id="bloch">
+            <div class="stage three-host"></div>
+            <div class="overlay">
+              <div>
+                <h4 class="display md">A qubit, in your hand.</h4>
+                <p class="lab">A live Bloch sphere. Apply a single-qubit gate; watch the state vector rotate. The actual mathematics, in 3D.</p>
+              </div>
+              <div class="gates">
+                <button data-g="X">X</button>
+                <button data-g="Y">Y</button>
+                <button data-g="Z">Z</button>
+                <button data-g="H">H</button>
+              </div>
+            </div>
+          </div>
+          <div class="qc">
+            <span class="glyph">⊗</span>
+            <h4 class="display md">Team Orcus</h4>
+            <p class="lab">
+              Electrical design, wiring, and power management for
+              combat robots, with the mechanical and control teams,
+              so the machines stay match-ready.
+            </p>
+            <span class="lab gold">combat robotics</span>
+          </div>
+          <div class="qc">
+            <span class="glyph">σ̂z</span>
+            <h4 class="display md">National-level violin</h4>
+            <p class="lab">
+              Classical and contemporary pieces, and ensemble
+              arrangements within the club. The plate on this page
+              is tuned to the same A the violin uses.
+            </p>
+            <span class="lab gold">A4 · 440 Hz</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── §04 Certifications — node points on the figure ───────── -->
+    <section id="certs" class="certs-section">
+      <div class="frame-w">
+        <div class="sechead">
+          <div class="id lab"><b>§ IV &nbsp;·&nbsp; node points</b><span>credentials, located on the figure</span></div>
+          <h2 class="display lg">A <em>chord</em>, voiced across four modes.</h2>
+        </div>
+
+        <p class="lab dim" style="max-width: 640px; margin-bottom: 32px;">
+          The certificates on the résumé. Coursera hosts all three.
+        </p>
+
+        <div class="cert-readout">
+          <div class="col">
+            <span class="lab h">mode i</span>
+            <span class="display md nm" style="font-size: 28px;">IBM</span>
+            <p class="lab">Python for Data Science, AI, and Development</p>
+          </div>
+          <div class="col">
+            <span class="lab h">mode ii</span>
+            <span class="display md nm" style="font-size: 28px;">GenAI</span>
+            <p class="lab">Introduction to GenAI · Coursera</p>
+          </div>
+          <div class="col">
+            <span class="lab h">mode iii</span>
+            <span class="display md nm" style="font-size: 28px;">LLMs</span>
+            <p class="lab">Introduction to Large Language Models</p>
+          </div>
+          <div class="col">
+            <span class="lab h">mode iv</span>
+            <span class="display md nm" style="font-size: 28px;">VIT</span>
+            <p class="lab">B.Tech CSE (Data Science) · expected 2028</p>
+          </div>
+        </div>
+
+        <!-- the certs as a lab list, paired with the node points on the figure -->
+        <div class="cert-list">
+          <div class="cert-row">
+            <span class="lab freq">a₁</span><span class="lab mode">IBM</span>
+            <span class="lab title">Python for Data Science, AI, and Development</span>
+            <span class="lab iss">Coursera</span>
+          </div>
+          <div class="cert-row">
+            <span class="lab freq">a₂</span><span class="lab mode">GenAI</span>
+            <span class="lab title">Introduction to GenAI</span>
+            <span class="lab iss">Coursera</span>
+          </div>
+          <div class="cert-row">
+            <span class="lab freq">a₃</span><span class="lab mode">LLMs</span>
+            <span class="lab title">Introduction to Large Language Models</span>
+            <span class="lab iss">Coursera</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ───────── §05 Music — sheet music as scientific diagram ───────── -->
+    <section id="music">
+      <div class="frame-w">
+        <div class="sechead">
+          <div class="id lab"><b>§ V &nbsp;·&nbsp; accolades</b><span>recognition · from the résumé</span></div>
+          <h2 class="display lg">Results, drafted with a <em>ruling pen</em>.</h2>
+        </div>
+
+        <div class="music-frame">
+
+          <div class="music-head">
+            <div class="work" style="background: transparent; padding: 0; min-height: 0; gap: 6px;">
+              <div class="top"><span class="lab num">record</span><span class="lab y">2024 — 2025</span></div>
+              <h3 class="display md">Robowars, ATMOS, and the violin.</h3>
+            </div>
+            <div class="tempo lab">
+              <span class="t">Tempo</span>
+              <b>Allegro ma non troppo</b>
+            </div>
+          </div>
+
+          <!-- the sheet music: drawn deliberately with a "drafting pen" feel -->
+          <svg class="staff-svg" viewBox="0 0 1200 220" preserveAspectRatio="none">
+            <!-- 5 staff lines -->
+            <g class="stafline" stroke-width="0.8">
+              <line x1="40" y1="60"  x2="1160" y2="60" />
+              <line x1="40" y1="80"  x2="1160" y2="80" />
+              <line x1="40" y1="100" x2="1160" y2="100" />
+              <line x1="40" y1="120" x2="1160" y2="120" />
+              <line x1="40" y1="140" x2="1160" y2="140" />
+            </g>
+            <!-- left & right barlines -->
+            <line class="barline" x1="40"   y1="60" x2="40"   y2="140" stroke-width="1.2" />
+            <line class="barline" x1="1160" y1="60" x2="1160" y2="140" stroke-width="1.2" />
+            <!-- inner barlines -->
+            <line class="barline" x1="320"  y1="60" x2="320"  y2="140" stroke-width="0.6" />
+            <line class="barline" x1="600"  y1="60" x2="600"  y2="140" stroke-width="0.6" />
+            <line class="barline" x1="880"  y1="60" x2="880"  y2="140" stroke-width="0.6" />
+            <!-- treble clef glyph (unicode) -->
+            <text x="50" y="135" class="clef" style="font-size: 92px;">𝄞</text>
+            <!-- time signature 4/4 (drawn) -->
+            <text x="115" y="105" style="font-size: 36px; fill: var(--gold); font-weight: 700; font-style: normal;">4</text>
+            <text x="115" y="140" style="font-size: 36px; fill: var(--gold); font-weight: 700; font-style: normal;">4</text>
+            <!-- tempo / dynamic markings -->
+            <text x="155" y="46" class="lab" style="font-size: 12px; letter-spacing: 0.2em; font-style: italic;">Allegro ma non troppo  (♩ = 138)</text>
+            <text x="155" y="178" class="dyn" style="font-size: 24px;">pp</text>
+            <text x="380" y="178" class="dyn" style="font-size: 28px;">mp</text>
+            <text x="640" y="178" class="dyn" style="font-size: 32px;">f</text>
+            <text x="900" y="178" class="dyn" style="font-size: 36px;">ff</text>
+            <!-- crescendo hairpin -->
+            <line class="stafline" x1="380" y1="190" x2="900" y2="180" stroke-width="0.6" />
+            <line class="stafline" x1="380" y1="190" x2="900" y2="200" stroke-width="0.6" />
+
+            <!-- notes ─ a dignified pretend-bach line -->
+            <!-- a few groups; drawn as ellipses + stems + flags -->
+            <g>
+              <!-- notes positions defined as cy values relative to staff (60..140) -->
+              <!-- group 1 -->
+              <ellipse class="note" cx="170" cy="118" rx="7" ry="5.4" transform="rotate(-22 170 118)" />
+              <line class="stem" x1="177" y1="118" x2="177" y2="68" stroke-width="1" />
+              <ellipse class="note" cx="200" cy="108" rx="7" ry="5.4" transform="rotate(-22 200 108)" />
+              <line class="stem" x1="207" y1="108" x2="207" y2="68" stroke-width="1" />
+              <ellipse class="note" cx="230" cy="98"  rx="7" ry="5.4" transform="rotate(-22 230 98)" />
+              <line class="stem" x1="237" y1="98"  x2="237" y2="68" stroke-width="1" />
+              <ellipse class="note" cx="260" cy="88"  rx="7" ry="5.4" transform="rotate(-22 260 88)" />
+              <line class="stem" x1="267" y1="88"  x2="267" y2="48" stroke-width="1" />
+              <!-- beam -->
+              <rect x="177" y="64" width="92" height="2" fill="var(--parchment)" />
+
+              <!-- group 2 -->
+              <ellipse class="note" cx="345" cy="80"  rx="7" ry="5.4" transform="rotate(-22 345 80)" />
+              <line class="stem" x1="338" y1="80"  x2="338" y2="130" stroke-width="1" />
+              <ellipse class="note" cx="380" cy="92"  rx="7" ry="5.4" transform="rotate(-22 380 92)" />
+              <line class="stem" x1="373" y1="92"  x2="373" y2="142" stroke-width="1" />
+              <ellipse class="note" cx="415" cy="104" rx="7" ry="5.4" transform="rotate(-22 415 104)" />
+              <line class="stem" x1="408" y1="104" x2="408" y2="154" stroke-width="1" />
+              <line class="ledger" x1="402" y1="154" x2="424" y2="154" stroke-width="1" />
+              <ellipse class="note" cx="450" cy="116" rx="7" ry="5.4" transform="rotate(-22 450 116)" />
+              <line class="stem" x1="443" y1="116" x2="443" y2="166" stroke-width="1" />
+              <line class="ledger" x1="437" y1="156" x2="459" y2="156" stroke-width="1" />
+              <line class="ledger" x1="437" y1="166" x2="459" y2="166" stroke-width="1" />
+              <rect x="338" y="158" width="106" height="2" fill="var(--parchment)" />
+
+              <!-- group 3 -->
+              <ellipse class="note" cx="500" cy="100" rx="7" ry="5.4" transform="rotate(-22 500 100)" />
+              <line class="stem" x1="507" y1="100" x2="507" y2="50" stroke-width="1" />
+              <ellipse class="note" cx="540" cy="90"  rx="7" ry="5.4" transform="rotate(-22 540 90)" />
+              <line class="stem" x1="547" y1="90"  x2="547" y2="50" stroke-width="1" />
+              <ellipse class="note" cx="580" cy="78"  rx="7" ry="5.4" transform="rotate(-22 580 78)" />
+              <line class="stem" x1="587" y1="78"  x2="587" y2="38" stroke-width="1" />
+              <line class="ledger" x1="574" y1="50" x2="594" y2="50" stroke-width="1" />
+              <rect x="507" y="46" width="84" height="2" fill="var(--parchment)" />
+
+              <!-- group 4 — a held half note + run -->
+              <ellipse class="note" cx="640" cy="100" rx="8" ry="6"   fill="none" stroke="var(--parchment)" stroke-width="1.4" transform="rotate(-22 640 100)" />
+              <line class="stem" x1="647" y1="100" x2="647" y2="50" stroke-width="1" />
+              <ellipse class="note" cx="700" cy="118" rx="7" ry="5.4" transform="rotate(-22 700 118)" />
+              <line class="stem" x1="707" y1="118" x2="707" y2="68" stroke-width="1" />
+              <ellipse class="note" cx="730" cy="108" rx="7" ry="5.4" transform="rotate(-22 730 108)" />
+              <line class="stem" x1="737" y1="108" x2="737" y2="68" stroke-width="1" />
+              <ellipse class="note" cx="760" cy="98"  rx="7" ry="5.4" transform="rotate(-22 760 98)" />
+              <line class="stem" x1="767" y1="98"  x2="767" y2="68" stroke-width="1" />
+              <ellipse class="note" cx="790" cy="88"  rx="7" ry="5.4" transform="rotate(-22 790 88)" />
+              <line class="stem" x1="797" y1="88"  x2="797" y2="48" stroke-width="1" />
+              <rect x="707" y="64" width="92" height="2" fill="var(--parchment)" />
+
+              <!-- group 5 — flourish to ff -->
+              <ellipse class="note" cx="900" cy="78"  rx="7" ry="5.4" transform="rotate(-22 900 78)" />
+              <line class="stem" x1="907" y1="78"  x2="907" y2="38" stroke-width="1" />
+              <ellipse class="note" cx="935" cy="86"  rx="7" ry="5.4" transform="rotate(-22 935 86)" />
+              <line class="stem" x1="942" y1="86"  x2="942" y2="38" stroke-width="1" />
+              <ellipse class="note" cx="975" cy="74"  rx="7" ry="5.4" transform="rotate(-22 975 74)" />
+              <line class="stem" x1="982" y1="74"  x2="982" y2="34" stroke-width="1" />
+              <line class="ledger" x1="969" y1="50" x2="989" y2="50" stroke-width="1" />
+              <line class="ledger" x1="969" y1="40" x2="989" y2="40" stroke-width="1" />
+              <ellipse class="note" cx="1020" cy="68" rx="7" ry="5.4" transform="rotate(-22 1020 68)" />
+              <line class="stem" x1="1027" y1="68" x2="1027" y2="28" stroke-width="1" />
+              <line class="ledger" x1="1014" y1="50" x2="1034" y2="50" stroke-width="1" />
+              <line class="ledger" x1="1014" y1="40" x2="1034" y2="40" stroke-width="1" />
+              <line class="ledger" x1="1014" y1="30" x2="1034" y2="30" stroke-width="1" />
+              <rect x="907" y="34" width="124" height="2" fill="var(--parchment)" />
+
+              <!-- final whole note -->
+              <ellipse class="note" cx="1110" cy="100" rx="9" ry="6.5" fill="none" stroke="var(--parchment)" stroke-width="1.4" />
+            </g>
+
+            <!-- fermata above final note -->
+            <path d="M 1095 70 Q 1110 50 1125 70" fill="none" stroke="var(--parchment)" stroke-width="1.2" />
+            <circle cx="1110" cy="76" r="1.6" fill="var(--parchment)" />
+
+            <!-- end double bar -->
+            <line class="barline" x1="1156" y1="60" x2="1156" y2="140" stroke-width="0.8" />
+          </svg>
+
+          <div class="results">
+            <div class="result">
+              <span class="lab run">run 01</span><span class="lab yr">2025</span>
+              <span class="lab what">International Robowars · IIT Bombay Tech Fest</span>
+              <span class="lab obs">combat robotics</span>
+              <span class="lab res">1st place</span>
+            </div>
+            <div class="result">
+              <span class="lab run">run 02</span><span class="lab yr">2024</span>
+              <span class="lab what">Combat Robotics · ATMOS, BITS Hyderabad</span>
+              <span class="lab obs">national teams</span>
+              <span class="lab res">2nd place</span>
+            </div>
+            <div class="result">
+              <span class="lab run">run 03</span><span class="lab yr">club</span>
+              <span class="lab what">National-level violinist</span>
+              <span class="lab obs">classical and contemporary · ensemble arrangements</span>
+              <span class="lab res">within the club</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── §V·b — THE PLATE, ALIVE (3D) ─────────── -->
+    <section id="plate" class="plate-section">
+      <div class="frame-w">
+        <div class="sechead">
+          <div class="id lab"><b>§ V·b &nbsp;·&nbsp; demonstration</b><span>the figure, set in motion</span></div>
+          <h2 class="display lg">The plate, <em>alive</em>.</h2>
+        </div>
+        <p class="lab dim" style="max-width: 640px;">A real square plate, vibrating at modes (n=5, m=4). The membrane oscillates; sand grains drift toward the nodal lines where the surface is still. Move your cursor to parallax the camera.</p>
+
+        <div class="plate-stage three-host" id="plate-stage">
+          <div class="corners">
+            <div class="tl"><span class="lab gold">live · 60fps</span><br/><span class="lab">f₀ ≈ 440 hz · scaled</span></div>
+            <div class="tr"><span class="lab gold">mode (5,4)</span><br/><span class="lab">square plate · clamped center</span></div>
+            <div class="bl"><span class="lab">parchment grains: 1500</span></div>
+            <div class="br"><span class="lab">drag-free · cursor parallax</span></div>
+          </div>
+        </div>
+
+        <div class="plate-meta">
+          <div class="cell"><span class="lab k">equation</span><span class="v">cos(nπx)cos(mπy) − cos(mπx)cos(nπy)</span><span class="lab d">classic chladni nodal solution</span></div>
+          <div class="cell"><span class="lab k">geometry</span><span class="v">120 × 120 grid</span><span class="lab d">14,400 vertices · live displacement</span></div>
+          <div class="cell"><span class="lab k">sand</span><span class="v">gradient descent on |f|</span><span class="lab d">grains walk downhill toward zeros</span></div>
+          <div class="cell"><span class="lab k">render</span><span class="v">three.js · webgl</span><span class="lab d">no shaders harmed in the making</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── CODA / CONTACT ─────────── -->
+    <section class="coda" id="contact">
+      <h2 class="display lg">Write to me. <em>Slowly</em> is fine.</h2>
+      <div class="channels">
+        <a href="mailto:sanjeevaniiiiis@gmail.com">
+          <span class="lab h">i · email</span>
+          <span class="v">sanjeevaniiiiis@gmail.com</span>
+        </a>
+        <a href="https://github.com/sanjeevanii" target="_blank" rel="noreferrer">
+          <span class="lab h">ii · github</span>
+          <span class="v">sanjeevanii</span>
+        </a>
+        <a href="https://www.linkedin.com/in/sanjeevani-shrivastava/" target="_blank" rel="noreferrer">
+          <span class="lab h">iii · linkedin</span>
+          <span class="v">sanjeevani-shrivastava</span>
+        </a>
+        <a href="tel:+919369868766">
+          <span class="lab h">iv · phone</span>
+          <span class="v">+91 9369868766</span>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <div class="coords lab">
+        25.4358° N · 81.8463° E<br />
+        <b>Prayagraj.</b>
+      </div>
+      <div class="fork-host three-host" id="fork" title="Click to ring the fork (A4 = 440 Hz)"></div>
+      <div class="colophon lab">
+        <b>set in cormorant garamond.</b><br />
+        no decoration. only acoustics.
+      </div>
+    </footer>
+
+  </main>
+
+<div id="tweaks-root"></div>
+<script type="text/babel">
+  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+    "stringThickness": 1.5,
+    "stringGlow": 0.5,
+    "stringPalette": "neon",
+    "showKeypad": true,
+    "autoSpin": true
+  }/*EDITMODE-END*/;
+
+  function ChladniTweaks() {
+    const [v, setTweak] = window.useTweaks(TWEAK_DEFAULTS);
+
+    // Apply to the violin whenever values change
+    React.useEffect(() => {
+      const apply = () => {
+        const host = window.__violinHost;
+        if (host && host.__setStringStyle) {
+          host.__setStringStyle({
+            radiusMul: v.stringThickness,
+            emissive:  v.stringGlow,
+            palette:   v.stringPalette,
+          });
+        }
+      };
+      // retry until violin is ready (createViolin runs after DOMContentLoaded)
+      apply();
+      const id = setInterval(apply, 250);
+      const stop = setTimeout(() => clearInterval(id), 3000);
+      return () => { clearInterval(id); clearTimeout(stop); };
+    }, [v.stringThickness, v.stringGlow, v.stringPalette]);
+
+    React.useEffect(() => {
+      const k = document.querySelector(".violin-keys");
+      if (k) k.style.display = v.showKeypad ? "" : "none";
+    }, [v.showKeypad]);
+
+    const { TweaksPanel, TweakSection, TweakSlider, TweakToggle, TweakSelect } = window;
+
+    return (
+      <TweaksPanel>
+        <TweakSection label="Strings">
+          <TweakSlider
+            label="thickness"
+            value={v.stringThickness}
+            onChange={(x) => setTweak("stringThickness", x)}
+            min={0.6} max={4.5} step={0.1} unit="×"
+          />
+          <TweakSlider
+            label="glow"
+            value={v.stringGlow}
+            onChange={(x) => setTweak("stringGlow", x)}
+            min={0} max={1} step={0.05}
+          />
+          <TweakSelect
+            label="palette"
+            value={v.stringPalette}
+            onChange={(x) => setTweak("stringPalette", x)}
+            options={[
+              { value: "default", label: "natural" },
+              { value: "gold",    label: "polished gold" },
+              { value: "neon",    label: "neon" },
+              { value: "ivory",   label: "ivory" },
+            ]}
+          />
+        </TweakSection>
+        <TweakSection label="Hero">
+          <TweakToggle
+            label="show keypad"
+            value={v.showKeypad}
+            onChange={(x) => setTweak("showKeypad", x)}
+          />
+        </TweakSection>
+      </TweaksPanel>
+    );
+  }
+
+  // Mount once tweaks-panel.jsx has defined the helpers on window
+  function mount() {
+    if (!window.TweaksPanel || !window.useTweaks) {
+      return setTimeout(mount, 80);
+    }
+    const root = ReactDOM.createRoot(document.getElementById("tweaks-root"));
+    root.render(<ChladniTweaks />);
+  }
+  mount();
+</script>
+
+<script>
+  /* ─────────────────────────────────────────────
+     Generate the Chladni figure (square plate)
+     f(x,y) = cos(nπx)cos(mπy) − cos(mπx)cos(nπy) = 0
+     in plate coordinates [-1,1]², masked to a disc.
+     Marching-squares of zero contour → SVG line segments.
+     ───────────────────────────────────────────── */
+  (function () {
+    const N = 5, M = 4;
+    const RES = 240;          // grid resolution
+    const X0 = -1.0, X1 = 1.0;
+    const Y0 = -1.0, Y1 = 1.0;
+
+    const fGroup = document.getElementById("chladni");
+    const netGroup = document.getElementById("net");
+    const netNodesG = document.getElementById("netnodes");
+    const nodesG = document.getElementById("nodepoints");
+
+    const f = (x, y) =>
+      Math.cos(N * Math.PI * x) * Math.cos(M * Math.PI * y) -
+      Math.cos(M * Math.PI * x) * Math.cos(N * Math.PI * y);
+
+    // Sample on grid
+    const grid = new Float32Array((RES + 1) * (RES + 1));
+    for (let j = 0; j <= RES; j++) {
+      for (let i = 0; i <= RES; i++) {
+        const x = X0 + (X1 - X0) * (i / RES);
+        const y = Y0 + (Y1 - Y0) * (j / RES);
+        grid[j * (RES + 1) + i] = f(x, y);
+      }
+    }
+
+    // Mask: only render inside the disc r < 0.985
+    function inside(x, y) { return x*x + y*y < 0.985 * 0.985; }
+
+    // Marching squares — collect zero crossings per cell, pair them up
+    const segs = [];
+    const cellSize = (X1 - X0) / RES;
+    function lerp(a, b) { return Math.abs(a) / (Math.abs(a) + Math.abs(b)); }
+
+    for (let j = 0; j < RES; j++) {
+      for (let i = 0; i < RES; i++) {
+        const x0 = X0 + i * cellSize;
+        const y0 = Y0 + j * cellSize;
+        const x1 = x0 + cellSize;
+        const y1 = y0 + cellSize;
+        // skip cells fully outside disc
+        if (!inside(x0, y0) && !inside(x1, y0) && !inside(x0, y1) && !inside(x1, y1)) continue;
+
+        const a = grid[ j * (RES + 1) + i     ];
+        const b = grid[ j * (RES + 1) + i + 1 ];
+        const c = grid[(j+1) * (RES + 1) + i + 1 ];
+        const d = grid[(j+1) * (RES + 1) + i     ];
+
+        const pts = [];
+        if ((a > 0) !== (b > 0)) pts.push([x0 + cellSize * lerp(a, b), y0]);
+        if ((b > 0) !== (c > 0)) pts.push([x1, y0 + cellSize * lerp(b, c)]);
+        if ((c > 0) !== (d > 0)) pts.push([x0 + cellSize * lerp(d, c), y1]);
+        if ((d > 0) !== (a > 0)) pts.push([x0, y0 + cellSize * lerp(a, d)]);
+
+        if (pts.length === 2) {
+          segs.push([pts[0], pts[1]]);
+        } else if (pts.length === 4) {
+          // ambiguous — split into 2 segments by center sign
+          const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+          const cs = f(cx, cy);
+          if ((cs > 0) === (a > 0)) {
+            segs.push([pts[0], pts[1]]);
+            segs.push([pts[2], pts[3]]);
+          } else {
+            segs.push([pts[0], pts[3]]);
+            segs.push([pts[1], pts[2]]);
+          }
+        }
+      }
+    }
+
+    // Render Chladni line segments
+    const NS = "http://www.w3.org/2000/svg";
+    let chladniPath = "";
+    for (const [p, q] of segs) {
+      // clip endpoints to disc
+      if (!inside(p[0], p[1]) || !inside(q[0], q[1])) continue;
+      chladniPath += `M${p[0].toFixed(4)} ${p[1].toFixed(4)} L${q[0].toFixed(4)} ${q[1].toFixed(4)} `;
+    }
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", chladniPath);
+    fGroup.appendChild(path);
+
+    /* ─── Find node points for cert dots & neural net.
+       A "node" is a saddle of f — places where multiple branches cross.
+       We find them by scanning a coarse grid for cells where f crosses
+       zero on all four edges (the "ambiguous" cells). ─── */
+    const NODE_RES = 64;
+    const cellN = (X1 - X0) / NODE_RES;
+    const candidates = [];
+    for (let j = 0; j < NODE_RES; j++) {
+      for (let i = 0; i < NODE_RES; i++) {
+        const x0 = X0 + i * cellN;
+        const y0 = Y0 + j * cellN;
+        const x1 = x0 + cellN;
+        const y1 = y0 + cellN;
+        if (!inside((x0+x1)/2, (y0+y1)/2)) continue;
+        const a = f(x0, y0), b = f(x1, y0), c = f(x1, y1), d = f(x0, y1);
+        const crossings =
+          ((a > 0) !== (b > 0) ? 1 : 0) +
+          ((b > 0) !== (c > 0) ? 1 : 0) +
+          ((c > 0) !== (d > 0) ? 1 : 0) +
+          ((d > 0) !== (a > 0) ? 1 : 0);
+        if (crossings === 4) {
+          candidates.push([(x0 + x1) / 2, (y0 + y1) / 2]);
+        }
+      }
+    }
+    // dedup nearby candidates
+    const nodes = [];
+    const minDist = 0.085;
+    for (const p of candidates) {
+      let ok = true;
+      for (const q of nodes) {
+        if (Math.hypot(p[0]-q[0], p[1]-q[1]) < minDist) { ok = false; break; }
+      }
+      if (ok) nodes.push(p);
+    }
+
+    // Pick a curated set: by angle, evenly distribute 12
+    nodes.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+    const PICK = Math.min(12, nodes.length);
+    const stride = Math.max(1, Math.floor(nodes.length / PICK));
+    const certNodes = [];
+    for (let i = 0; i < PICK; i++) {
+      const idx = (i * stride) % nodes.length;
+      certNodes.push(nodes[idx]);
+    }
+
+    // Render cert nodepoints
+    for (let i = 0; i < certNodes.length; i++) {
+      const [x, y] = certNodes[i];
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", x); c.setAttribute("cy", y);
+      c.setAttribute("r", 0.013);
+      c.setAttribute("class", "nodepoint");
+      c.setAttribute("data-i", i);
+      // halo
+      const halo = document.createElementNS(NS, "circle");
+      halo.setAttribute("cx", x); halo.setAttribute("cy", y);
+      halo.setAttribute("r", 0.025);
+      halo.setAttribute("class", "nodepoint");
+      halo.setAttribute("fill", "none");
+      halo.setAttribute("stroke", "currentColor");
+      halo.setAttribute("stroke-width", "0.0015");
+      halo.setAttribute("style", "color: var(--gold); opacity: 0;");
+      nodesG.appendChild(halo);
+      nodesG.appendChild(c);
+    }
+
+    // Build neural network: same nodes, edges to k-nearest
+    const NET_NODES = nodes.slice(0, 36); // dense network
+    const K = 3;
+    const edges = [];
+    for (let i = 0; i < NET_NODES.length; i++) {
+      const dists = NET_NODES.map((p, j) => [j, Math.hypot(NET_NODES[i][0]-p[0], NET_NODES[i][1]-p[1])])
+        .filter(([j]) => j !== i)
+        .sort((a, b) => a[1] - b[1]);
+      for (let k = 0; k < K; k++) edges.push([i, dists[k][0]]);
+    }
+    let netPath = "";
+    for (const [a, b] of edges) {
+      const p = NET_NODES[a], q = NET_NODES[b];
+      netPath += `M${p[0].toFixed(4)} ${p[1].toFixed(4)} L${q[0].toFixed(4)} ${q[1].toFixed(4)} `;
+    }
+    const np = document.createElementNS(NS, "path");
+    np.setAttribute("d", netPath);
+    netGroup.appendChild(np);
+    for (const [x, y] of NET_NODES) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", x); c.setAttribute("cy", y);
+      c.setAttribute("r", 0.008);
+      netNodesG.appendChild(c);
+    }
+  })();
+
+  /* ─── Scroll-driven rotation: 0 → 90deg over the page ─── */
+  (function () {
+    const fig = document.getElementById("figure");
+    let raf = null;
+    function update() {
+      const sy = window.scrollY;
+      const max = (document.documentElement.scrollHeight - window.innerHeight) || 1;
+      const t = Math.max(0, Math.min(1, sy / max));
+      const deg = t * 90; // quarter turn from start to end
+      // also fade chladni a bit as we leave hero
+      const ch = 1 - t * 0.55;
+      document.documentElement.style.setProperty("--rot", deg.toFixed(2) + "deg");
+      document.documentElement.style.setProperty("--ch-opacity", ch.toFixed(3));
+      raf = null;
+    }
+    function onScroll() {
+      if (!raf) raf = requestAnimationFrame(update);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    update();
+  })();
+
+  /* ─── AI section: dissolve once when first scrolled into view ─── */
+  (function () {
+    const target = document.getElementById("works");
+    if (!target) return;
+    let used = false;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting && !used) {
+          used = true;
+          document.body.classList.add("dissolve");
+          setTimeout(() => {
+            document.body.classList.remove("dissolve");
+          }, 2000);
+          io.disconnect();
+        }
+      }
+    }, { threshold: 0.35 });
+    io.observe(target);
+  })();
+
+  /* ─── Cert section: activate node points when in view ─── */
+  (function () {
+    const target = document.getElementById("certs");
+    if (!target) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) document.body.classList.add("certs-active");
+        // keep active once on
+      }
+    }, { threshold: 0.2 });
+    io.observe(target);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sanjeevani Shrivastava · Portfolio</title>
+    <meta name="description" content="Portfolio of Sanjeevani Shrivastava — CS (Data Science) student at VIT Vellore working in deep learning and computer vision, former research intern at IIT Mandi. Open to Summer 2027 internships." />
+    <meta name="author" content="Sanjeevani Shrivastava" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Sanjeevani Shrivastava · A Study of Resonance" />
+    <meta property="og:description" content="CS (Data Science) student at VIT Vellore: deep learning, computer vision, deepfake-detection research at IIT Mandi, and a national-level violinist. Open to Summer 2027 internships." />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sanjeevani Shrivastava — A study of resonance" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sanjeevani Shrivastava · A Study of Resonance" />
+    <meta name="twitter:description" content="CS (Data Science) student at VIT Vellore: deep learning, computer vision, deepfake-detection research at IIT Mandi, and a national-level violinist. Open to Summer 2027 internships." />
+    <meta name="twitter:image" content="/og-image.jpg" />
+    <!-- Fonts load from the head, not from an @import inside the CSS bundle,
+         so the intro can draw the name in Cormorant Garamond from the start. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Inter:wght@300;400;600&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" />
+    <script>
+      (function () {
+        try {
+          var abs = new URL('/og-image.jpg', window.location.href).href;
+          document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach(function (m) {
+            m.setAttribute('content', abs);
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      // Apply persisted theme before React mounts → no flash of default theme
+      (function () {
+        try {
+          var t = localStorage.getItem('psan-theme');
+          if (t && ['concert','quantum','blueprint','starwars'].indexOf(t) >= 0) {
+            document.documentElement.setAttribute('data-theme', t);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <svg style="display: none;">
+      <defs>
+        <filter id="glitch-transition">
+          <feTurbulence type="fractalNoise" baseFrequency="0.01 0.8" numOctaves="2" result="warp" />
+          <feDisplacementMap xChannelSelector="R" yChannelSelector="G" scale="40" in="SourceGraphic" in2="warp" />
+        </filter>
+        <filter id="liquid-transition">
+          <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" result="warp" />
+          <feDisplacementMap xChannelSelector="R" yChannelSelector="G" scale="30" in="SourceGraphic" in2="warp" />
+        </filter>
+      </defs>
+    </svg>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
